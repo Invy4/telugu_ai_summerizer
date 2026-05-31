@@ -1,0 +1,129 @@
+{
+  "name": "Telugu News Summarizer Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "telugu-summarizer",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger"
+    },
+    {
+      "parameters": {
+        "model": "gemini-2.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        260,
+        200
+      ],
+      "id": "gemini-llm",
+      "name": "Google Gemini LM"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior Telugu news editor and social media strategist. Analyze the provided Telugu news article and output a structured JSON object containing highly professional Telugu summaries tailored to specific media formats.\n\nHere is the article to process:\n{{ $json.body.article }}\n\nThe output MUST be a valid JSON object matching the following structure:\n{\n  \"headline\": \"A short, catchy, professional Telugu headline summarizing the news in 10-12 words.\",\n  \"websiteSummary\": \"A highly readable, narrative summary of the article in Telugu (approx 100-120 words), written in a formal news report style.\",\n  \"mobilePush\": {\n    \"title\": \"A short, attention-grabbing Telugu title with 1 relevant emoji (max 6 words).\",\n    \"body\": \"A punchy, single-sentence push notification text in Telugu (max 15-20 words) that encourages clicking.\"\n  },\n  \"twitterPost\": {\n    \"tweetText\": \"A professional X/Twitter post in Telugu. Start with an emoji, include a short tagline, bullet points of key takeaways, and 2-3 relevant hashtags (e.g. #TeluguNews). Keep under 260 characters.\",\n    \"thread\": [\n      \"Thread post 1 in Telugu: Expands on the core facts (character count under 250, including hashtags like #APNews, #Sports etc.).\",\n      \"Thread post 2 in Telugu: Expands on the quotes or background details (character count under 250).\",\n      \"Thread post 3 in Telugu: Offers concluding remarks, next steps, or next updates (character count under 250).\"\n    ]\n  },\n  \"whatsappDigest\": \"A WhatsApp broadcast post in Telugu. Use rich formatting: bold titles (*టాపిక్*), bullet points (•), appropriate emojis, and clear spacing. Include a brief headline, key facts, and a share call-to-action.\",\n  \"socialGraphic\": {\n    \"quote\": \"A powerful, inspiring, or highly critical quote or direct sentence extracted/adapted from the article in Telugu (approx 15-20 words) suitable for overlays on high-quality editorial graphics.\",\n    \"backgroundStyle\": \"A CSS background property (e.g., linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)) that matches the mood of the article (positive = green-ish gradients, negative = dark-wine/crimson gradients, neutral = deep blues or slates).\",\n    \"hashtag\": \"A single major Telugu hashtag (e.g., #AndhraPradesh, #ISROSuccess, #TeamIndia).\"\n  }\n}\n\nCRITICAL RULES:\n1. All summary texts, headlines, quotes, and social posts MUST be in native Telugu script (తెలుగు లిపి).\n2. Maintain high-quality grammar, spelling, and journalese Telugu syntax.\n3. Keep formatting strict. Return ONLY the raw JSON object. Do NOT include markdown code blocks (like ```json ... ```) or any extra text outside the JSON structure. If there are no summaries generated, fallback elegantly.\n4. Ensure the JSON is properly escaped.",
+        "options": {
+          "systemMessage": "You are a helpful assistant that outputs only valid, raw JSON matches."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        200,
+        0
+      ],
+      "id": "llm-chain",
+      "name": "Summarization Chain"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.text.replace(/^```json\\n?|\\n?```$/gi, '').trim() }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "GET,POST,PUT,DELETE,OPTIONS"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "Content-Type"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        450,
+        0
+      ],
+      "id": "webhook-response",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "webhook-trigger": {
+      "main": [
+        [
+          {
+            "node": "llm-chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gemini-llm": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "llm-chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "llm-chain": {
+      "main": [
+        [
+          {
+            "node": "webhook-response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
