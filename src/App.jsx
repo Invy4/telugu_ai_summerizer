@@ -11,7 +11,7 @@ function App() {
   // Global States
   const [content, setContent] = useState('');
   const [n8nUrl, setN8nUrl] = useState(
-    () => localStorage.getItem('telugu_editor_n8n_url') || 'https://iify-iignis-0.app.n8n.cloud/webhook/telugu-summarizer'
+    () => localStorage.getItem('telugu_editor_n8n_url') || 'https://workflow.ccbp.in/webhook/telugu-summarizer'
   );
   const [accentColor, setAccentColor] = useState(
     () => localStorage.getItem('telugu_editor_accent') || 'gold'
